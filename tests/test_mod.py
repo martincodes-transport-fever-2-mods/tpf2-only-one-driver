@@ -1,9 +1,11 @@
-"""Prueft das Umhaengen der Fahrersitze an einem nachgebauten Modell."""
+"""Checks how driver seats are re-attached, using a minimal fake model."""
 from pathlib import Path
 
 from lupa import LuaRuntime
 
-SCRIPT = Path(__file__).resolve().parents[1] / "ein_lokfuehrer_1/res/scripts/ein_lokfuehrer.lua"
+ROOT = Path(__file__).resolve().parents[1] / "ein_lokfuehrer_1"
+NAMESPACE = "martincodes_only_one_driver"
+SCRIPT = ROOT / "res/scripts" / NAMESPACE / "only_one_driver.lua"
 
 MODEL = """
 local function at(x) return { 1,0,0,0, 0,1,0,0, 0,0,1,0, x,0,0,1 } end
@@ -36,7 +38,7 @@ def test_railcar():
     md = run(True)
     front, back, guest = (md.seatProvider.seats[i] for i in (1, 2, 3))
     assert (front.group, back.group, guest.group) == (1, 2, 0)
-    # Lage bleibt: Knoten bei +-2, also Sitz relativ dazu bei +3 und -3
+    # Position is kept: nodes at +-2, so the seats are at +3 and -3 relative to them
     assert (front.transf[13], back.transf[13]) == (3, -3)
     assert md.cameraConfig.positions[1].group == 0
 
@@ -47,7 +49,15 @@ def test_locomotive_unchanged():
     assert md.cameraConfig is None
 
 
+def test_scripts_are_namespaced():
+    # require() names are shared by all active mods, so every script needs our own folder
+    scripts = ROOT / "res/scripts"
+    assert all(p.relative_to(scripts).parts[0] == NAMESPACE for p in scripts.rglob("*.lua"))
+    assert f'require "{NAMESPACE}/only_one_driver"' in (ROOT / "mod.lua").read_text(encoding="utf-8")
+
+
 if __name__ == "__main__":
     test_railcar()
     test_locomotive_unchanged()
+    test_scripts_are_namespaced()
     print("ok")

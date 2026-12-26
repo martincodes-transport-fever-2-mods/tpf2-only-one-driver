@@ -10,8 +10,8 @@ function data()
 			authors = { { name = "martincodes", role = "CREATOR" } },
 		},
 		runFn = function()
-			local einLokfuehrer = require "ein_lokfuehrer"
-			addModifier("loadModel", einLokfuehrer.apply)
+			local onlyOneDriver = require "martincodes_only_one_driver/only_one_driver"
+			addModifier("loadModel", onlyOneDriver.apply)
 		end,
 	}
 end

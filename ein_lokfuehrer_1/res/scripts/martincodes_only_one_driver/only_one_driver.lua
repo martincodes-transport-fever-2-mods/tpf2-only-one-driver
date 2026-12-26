@@ -1,10 +1,10 @@
--- Hängt die Fahrersitze von Triebwagen an die Stirnlichter. Die zeigt das Spiel
--- nur an der Zugspitze, damit auch den Sitz und den Fahrer darin.
+-- Attaches the driver seats of railcars to the headlights. The game only shows those
+-- at the head of a train, and with them the seat and the driver in it.
 local M = {}
 
 local ID = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 }
 
--- 4x4-Matrizen spaltenweise, Verschiebung in 13..15
+-- 4x4 matrices, column-major, translation in 13..15
 local function mul(a, b)
 	local r = {}
 	for col = 0, 3 do
@@ -33,7 +33,7 @@ local function inverse(m)
 	return r
 end
 
--- Lage aller Knoten; nummeriert wie im Spiel: ab 0, erst der Knoten, dann seine Kinder
+-- World transform of every node, numbered like the game does: from 0, the node first, then its children
 local function worldTransforms(root)
 	local list, n = {}, 0
 	local function walk(node, parent)
@@ -53,7 +53,7 @@ function M.apply(fileName, data)
 	local lod = data.lods and data.lods[1]
 	if not (sp and sp.seats and config and lod and lod.node) then return data end
 
-	-- Nur Triebwagen: Fahrer und Fahrgäste. Loks bleiben, wie sie sind.
+	-- Railcars only: driver and passengers. Locomotives stay as they are.
 	local passengers = false
 	for _, seat in ipairs(sp.seats) do
 		if not seat.crew then passengers = true end
@@ -71,19 +71,19 @@ function M.apply(fileName, data)
 			local old = world[seat.group or 0]
 			local inv = world[target] and inverse(world[target])
 			if old and inv and seat.transf then
-				-- Kamera an den bisherigen, immer sichtbaren Knoten
+				-- Camera on the previous node, which is always visible
 				local eye = {}
 				for k = 1, 16 do eye[k] = seat.transf[k] end
 				eye[15] = eye[15] + 1.2
 				cameras[#cameras + 1] = { group = seat.group or 0, transf = eye, fov = 75 }
-				-- Sitz bleibt räumlich, wo er war
+				-- The seat stays where it was
 				seat.transf = mul(inv, mul(old, seat.transf))
 				seat.group = target
 			end
 		end
 	end
 
-	-- Ohne eigene Kamera kann die Mitfahrt abstürzen, wenn der Sitz ausgeblendet ist
+	-- Without its own camera, riding along can crash the game while the seat is hidden
 	if #cameras > 0 and not md.cameraConfig then
 		md.cameraConfig = { positions = cameras }
 	end
